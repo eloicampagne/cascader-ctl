@@ -76,7 +76,7 @@ def main(csv, out):
     cb.set_label(r"$\mathrm{err}_{\mathrm{CTL}}\,/\,\mathrm{err}_{\mathrm{direct}}$ (log scale)", color=INK)
     cb.outline.set_edgecolor(FRAME)
     cb.ax.tick_params(length=2)
-    handles = [plt.Line2D([], [], color=INK, lw=1.6, label="sufficient condition (Theorem 2.4)"),
+    handles = [plt.Line2D([], [], color=INK, lw=1.6, label="sufficient condition (Theorem 2.5)"),
                plt.Line2D([], [], color=INK, lw=0.9, ls=(0, (5, 1.5, 1, 1.5)), label=r"its particular case in $\delta_{\max}$"),
                plt.Line2D([], [], color="#8a2a22", lw=1.3, ls=(0, (4, 2)), label="measured boundary"),
                plt.Line2D([], [], color=MUTED, lw=0.8, ls=":", label=r"$\delta_{\max}=\mathrm{dist}(s,v)$")]

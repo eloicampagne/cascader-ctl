@@ -8,18 +8,24 @@ trained twice and nothing starts from scratch except the root.
 ## Quick start
 
 ```python
-from cascader import data, run_method, eval_all, model_factory, get_config
+from cascader import backward_pass, build_structure, data, eval_all, get_config, model_factory, run_method
 
-tasks = data.load("Syn-10", seed=0)          # 200 clustered regression tasks
-cfg = get_config("Syn-10")
+tasks = data.load("Syn", seed=0)          # 200 clustered regression tasks
+cfg = get_config("Syn")
 
 models = run_method("CTL-MST", tasks, B=2 * tasks.T, eta=cfg.eta, cfg=cfg,
                     factory=model_factory("linear", tasks.d))
 
+# CTL-MST is deterministic. Use the same tree for both passes.
+tree = build_structure("CTL-MST", tasks, cfg)
+models = backward_pass(models, tree, C=0.5, nu=0.1)
 print(eval_all(models, tasks.X_test, tasks.y_test, tasks.task, tasks.stats))
 ```
 
-Two steps per task, one model per task, and the whole run costs `2T` gradient
+The forward pass spends two steps per task on average. The backward pass
+averages each parent with its smoothed children and then shrinks all models
+towards their mean. The example uses illustrative weights. The paper selects
+both weights on tuning seeds. The whole run costs `2T` gradient
 steps -- the same as training each task alone for two steps, which is the
 `Individual` baseline.
 
@@ -80,6 +86,13 @@ steps, in which case that task is an exact copy of its parent. Both spend exactl
 
 ## Reproducing the paper
 
+To regenerate the 42 settings in the main tables, see the
+[reproduction guide](reproduction/README.md). The archived scores include
+the learning-rate grids, tuning seeds and evaluation seeds. No training
+data or GPU is needed to regenerate those tables.
+
+### Forward-only CLI experiments
+
 ```bash
 cascader --list
 cascader main-table --collections Syn-10 --eval-seeds 5 --tune-seeds 2
@@ -98,7 +111,7 @@ cascader main-table --collections Syn-10 --eval-seeds 5 --tune-seeds 2
 Each writes `<stem>_raw.csv` and `<stem>_summary.csv` into `--out`. The raw rows
 carry every cell, so a summary can be recomputed without re-running anything.
 
-Defaults are the paper's and they are not small -- five collections, twenty
+The CLI defaults cover a large grid -- five collections, twenty
 evaluation seeds, ten learning rates. Start with one collection and three seeds.
 
 Two conventions matter for reading the output. Budgets are per task: `b = B / T`
@@ -106,8 +119,7 @@ is comparable across collections and absolute budgets are not. Learning rates ar
 selected on tuning seeds disjoint from the evaluation seeds, never on the split a
 number is reported from.
 
-Experiments outside the packaged set live in [`reproduction/`](reproduction/) as
-the scripts that produced them, unmodified and unsupported.
+The scripts in [`reproduction/`](reproduction/) run from the source checkout.
 
 ## Data
 

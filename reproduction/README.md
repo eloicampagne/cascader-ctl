@@ -1,26 +1,67 @@
-# Reproduction scripts
+# Reproducing the CTL results
 
-The scripts under `scripts/` are the ones that produced the paper's tables and
-appendices. They are the historical record, not part of the
-distributed package: they are not installed, not imported by `cascader`, and not
-covered by the test suite.
+Run the following commands from the repository root with Python 3.10 or later.
+Install the project once with `python -m pip install -e .`. Replaying the
+archived scores requires neither training data nor pretrained weights.
 
-Use them when you need a number that the packaged experiments do not produce, or
-when you want to see exactly what was run. For anything else prefer
-`cascader <experiment>`, which runs the same method through the tested code path.
-
-## Running them
-
-They expect the original repository layout: a sibling `CTL/` directory holding
-`graph.py`, `data.py` and `data/`, importable from the script's own directory.
+## Main results and ablations
 
 ```bash
-cd scripts
-PYTHONPATH=../../CTL CTL_ALLOC=floor1 python3 table1_nonconvex.py --exp all
+P=reproduction/scripts/probabilistic
+python "$P/main_tables_full.py"
+python "$P/export_ladder.py"
+python "$P/alloc_uniform_trees.py" --report
+python "$P/oracle_distance.py" --report
+python "$P/closedform_compare.py"
+python reproduction/scripts/shared_init/shared_init_report.py
+python reproduction/scripts/tworegime_2opt_compare.py
 ```
 
-`table1_nonconvex.py` is the common core the others import: configurations, task
-loaders, tree builders, the cascade loop and the allocators.
+| Question | Where to check the result |
+|---|---|
+| Q1. Intermediate transfer | See the boundary experiments below. The main archives cover Q2–Q4. |
+| Q2. Chain versus branching | `main_tables_full.py` counts wins among cascades. `tworegime_2opt_compare.py` compares the synthetic runs by scatter and budget. |
+| Q3. Individual, Star and Reptile | `main_tables_full.py` writes LaTeX rows to `scripts/probabilistic/results/tables/` and prints the counts. The separate `shared_init_report.py` writes forward-only costs to `scripts/shared_init/shared_init_summary.csv`. |
+| Q4. Design choices | `export_ladder.py` regenerates `ladder_seeds.csv` and `ladder_summary.csv` in `scripts/probabilistic/results/paper/`. Compare them with [the archived CSVs](results/ablations/). The two report commands test allocation and task distance. |
+
+The two ZIP files in [results/main](results/main/) contain one CSV per
+dataset, model and seed, including the additional Reptile interpolation
+rates. Each `eta` field encodes the learning rate, Reptile interpolation
+coefficient (zero for other methods), smoothing weight C and shrinkage
+weight nu, separated by pipes. Seeds 500–504 select configurations. Seeds
+0–19 estimate performance. Classification errors become accuracy percentages
+in the tables. The daggers use one-sided paired t-tests with Holm correction
+over four cascades. The ablation counts use paired one-sided Wilcoxon tests
+at the 1% level.
+
+The [baselines](results/baselines/) include closed-form references and
+the 33 forward-only settings with complete pooled training runs. The
+[scaling results](results/scaling/) include measured wall times, critical
+paths and the ResNet-18 block experiment. Wall times depend on the machine.
+
+## Training from scratch
+
+Set `CASCADER_DATA_DIR` as described in the [data guide](../README.md#data).
+Set `LTSF_DATA_DIR` to the directory containing `electricity.csv` and
+`solar_AL.txt`. The full WEAVE-UK panel and CelebA features are external.
+Use `final_table.py` followed by `reptile_eps.py` for the main grids.
+The analysis scripts prefer local CSVs for each grid under
+`scripts/probabilistic/results/` and reject incomplete file counts.
+For a small independent run, use a separate output directory.
+
+```bash
+CTL_FINAL_OUT=smoke python reproduction/scripts/probabilistic/final_table.py --datasets Syn --models linear --seeds 500 --workers 1
+```
+
+## Historical experiment drivers
+
+The scripts under `scripts/` run from the checkout. The synthetic chain
+comparison uses the packaged implementation through `scripts/compat/`
+when the original sibling `CTL/` directory is absent. Set `CTL_SYN=subspace`
+and `CTL_ALLOC=floor1` when retraining the paper's synthetic grid.
+Other historical drivers may still require that sibling directory,
+its data files or additional libraries. The table replay above is independent
+of that layout.
 
 ## What corresponds to what
 
@@ -43,7 +84,7 @@ loaders, tree builders, the cascade loop and the allocators.
 | `contraction.py` | empirical contraction rates of the refinements, linear and MLP |
 | `proxy_true_distance.py` | gradient proxy against the distances between task optima on Synth |
 | `fig_tworegime.py` | tree-chain figure, from `scripts/tworegime_final_raw.csv` |
-| `fig_boundary_setup.py`, `boundary_phase_fig.py` | geometry and boundary of the condition of Theorem 2.4 on noiseless quadratics |
+| `fig_boundary_setup.py`, `boundary_phase_fig.py` | geometry and boundary of the condition of Theorem 2.5 on noiseless quadratics |
 | `fig_landscapes.py` | schematic of local contraction with unique and multiple minimizers |
 | `syn/fig_syn_tasks.py` | task optima of the Synth generator |
 | `../tworegime_pilot/` | tree-chain grid under variants of the generator ($n=512$, $\sigma=0.5$) |
