@@ -130,6 +130,18 @@ and summaries of `repro_main.py` next to them.
 Figures go to `FIG_DIR` (default `figures/`). `syn/precond_control.py` reads the
 image datasets from `CASCADER_DATA_DIR`.
 
+## Robustness checks
+
+Three checks outside the manuscript, under the protocol of the main tables. The raw
+grids are in `results/review/*.zip`, and the reports read them when the result
+folders are absent.
+
+| script | check |
+|---|---|
+| `probabilistic/valpool_tune.py`, `probabilistic/valpool_reptile_eps.py`, `probabilistic/valpool_report.py` | tuning seeds of FMNIST, CIFAR-10 and CelebA scored on a pool held out of the training split, so that no tuning image is an evaluation image; the report compares the selected configurations and the cells of the main tables (`results/review/valpool_report.csv`) |
+| `probabilistic/indiv_shared.py`, `probabilistic/indiv_shared_report.py` | Individual from one common initialization, then the backward pass on the Chain-2opt tree (`results/review/indiv_shared_report.csv`) |
+| `proxy_unnorm.py`, `proxy_unnorm/report.py` | unnormalized gradient distance $\lVert X_u^\top y_u-X_v^\top y_v\rVert$ in the distance ablation of `proxy_ablation_floor1.py`; raw CSVs in `proxy_unnorm/` |
+
 ## One caveat
 
 These scripts read `CTL_ALLOC` for the allocation regime; the package reads
