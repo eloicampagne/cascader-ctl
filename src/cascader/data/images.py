@@ -237,6 +237,7 @@ def celeba_collection(seed: int = 0, n_tasks: int = 400, n_clusters: int = 5,
                 np.hstack([np.ones(per_class), np.zeros(per_class)]).astype(np.float32))
 
     X_tr, y_tr, X_te, y_te = {}, {}, {}, {}
+    kept = []
     v = 0
     for cid in cluster_ids:
         ai, aj = cluster_pairs[cid]
@@ -246,6 +247,7 @@ def celeba_collection(seed: int = 0, n_tasks: int = 400, n_clusters: int = 5,
             continue
         X_tr[v], y_tr[v] = tr
         X_te[v], y_te[v] = te
+        kept.append(int(cid))
         v += 1
 
     nodes = list(X_tr)
@@ -254,4 +256,5 @@ def celeba_collection(seed: int = 0, n_tasks: int = 400, n_clusters: int = 5,
         nodes=nodes, X_train=X_tr, y_train=y_tr, X_test=X_te, y_test=y_te,
         D=D, proxies=G,
         root=medoid_root(nodes, X_tr), task="classification",
-        name="CelebA", meta={"seed": seed, "requested_tasks": n_tasks})
+        name="CelebA", meta={"seed": seed, "requested_tasks": n_tasks,
+                             "cluster_ids": np.array(kept)})

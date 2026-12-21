@@ -3,8 +3,8 @@
 Haut : optima des T = 200 taches du generateur de Syn (graine 0), projetes sur les deux
 premieres composantes principales de l'espace latent de dimension r = 3, colores par
 grappe, pour chaque dispersion omega (tau_within = 3, tau_between = 3 omega).
-Bas : ecart relatif a la Chaine, (construction - Chain)/Chain en %, de CTL-MST et de
-CTL-Forest contre le budget par tache b, moyenne +- erreur type sur 20 graines ; taux
+Bas : ecart relatif a la Chaine, (construction - Chain)/Chain en %, de CTL-MST
+contre le budget par tache b (CTL-Forest reste dans le tableau de l'annexe), moyenne +- erreur type sur 20 graines ; taux
 choisi par methode sur cinq graines de reglage disjointes ; marqueur plein si le test t
 apparie bilateral donne p < 0.05.
 
@@ -30,6 +30,7 @@ from cascader.data.synthetic import generate_subspace_tasks  # noqa: E402
 INK, MUTED, FRAME = "#1f1f1e", "#6b6a65", "#bdbcb4"
 C_MST, C_FOR = "#4b3f8f", "#2a8c80"
 CLUSTERS = ["#4c72b0", "#dd8452", "#55a868", "#c44e52", "#8172b3"]
+PLOTTED = (("CTL-MST", C_MST, "-"),)
 OMEGAS = (0.5, 2.0, 5.0, 20.0)
 B = (1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 6)
 
@@ -82,9 +83,10 @@ def geometry(ax, w):
 
 
 def gaps(ax, c, first):
+    c = c[c.method.isin([m for m, _, _ in PLOTTED])]
     ax.axhspan(-100, 0, color="#eef2f8", zorder=0)
     ax.axhline(0, color=MUTED, lw=0.7, zorder=1)
-    for m, col, ls in (("CTL-MST", C_MST, "-"), ("CTL-Forest", C_FOR, "--")):
+    for m, col, ls in PLOTTED:
         g = c[c.method == m].sort_values("b")
         x, y, e = g.b.to_numpy(), g.gap.to_numpy(), g.se.to_numpy()
         ax.fill_between(x, y - e, y + e, color=col, alpha=0.15, linewidth=0, zorder=2)
@@ -112,10 +114,9 @@ def main(out):
         geometry(axes[0, j], w)
         gaps(axes[1, j], c[c.scatter == w], j == 0)
     handles = [plt.Line2D([], [], color=C_MST, lw=1.2, marker="o", ms=4, label="CTL-MST"),
-               plt.Line2D([], [], color=C_FOR, lw=1.2, ls="--", marker="o", ms=4, label="CTL-Forest"),
                plt.Line2D([], [], ls="", marker="o", ms=4, mfc="white", mec=MUTED, label=r"not significant ($p\geq0.05$)"),
                plt.Rectangle((0, 0), 1, 1, fc="#eef2f8", ec="none", label="lower error than the Chain")]
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=7.5,
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=7.5,
                bbox_to_anchor=(0.54, -0.03), handletextpad=0.4, columnspacing=1.4)
     fig.subplots_adjust(left=0.08, right=0.995, top=0.94, bottom=0.21, wspace=0.32, hspace=0.12)
     fig.text(0.54, 0.1, r"per-task budget $b$", ha="center", va="center", color=INK)

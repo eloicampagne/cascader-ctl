@@ -73,6 +73,18 @@ tree--chain grid and the mechanism data, `syn_report.py` summarizes them and
 | `fig_robustness_sweep.py`, `fig_robustness_plot.py` | robustness to the generator |
 | `root_tally.py` | sensitivity to root selection |
 | `twoopt.py` | 2-opt exchanges imported by `table1_nonconvex.py` |
+| `eta_ext.py` | learning-rate grid extended above $0.5$ for every method (Appendix B), merged with the raw CSVs of `repro_main.py`; writes `eta_ext/` |
+| `step_condition.py` | share of tasks whose selected rate satisfies $\eta<2/L$ (Appendix B), from the summaries of `repro_main.py` and `eta_ext.py` |
+| `shared_init/pooled_ft.py`, `shared_init/reptile_ext.py`, `shared_init/reptile_eps_ext.py` | shared initializations (pooled model, Reptile) against the cascades at equal cost, Synth, WEAVE-UK and the image datasets (Appendix F.2, Reptile column of the main tables) |
+| `shared_init/pooled_ft_ltsf.py`, `ltsf_tasks.py` | the same on Electricity and Solar-AL; `ltsf_tasks.py` reads `electricity.csv` and `solar_AL.txt` from `LTSF_DATA_DIR` (default `~/Downloads`) |
+| `shared_init/shared_init_report.py` | Table of Appendix F.2 and the Reptile column, from `shared_init/results*/` |
+
+`shared_init/pooled_ft.py` writes one CSV per (dataset, model, seed) to
+`shared_init/results/`; `reptile_ext.py` adds MLP rates $0.7$ to $4$ in
+`results_ext/`, and `reptile_eps_ext.py` adds $\varepsilon=0.03$ on Synth and the
+image datasets in `results_eps/`. Run them in that order, then
+`shared_init_report.py`. `eta_ext.py` and `step_condition.py` expect the raw CSVs
+and summaries of `repro_main.py` next to them.
 
 Figures go to `FIG_DIR` (default `figures/`). `syn/precond_control.py` reads the
 image datasets from `CASCADER_DATA_DIR`.
