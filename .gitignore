@@ -22,3 +22,5 @@ venv/
 /reproduction/scripts/probabilistic/logs/
 /reproduction/scripts/probabilistic/*.log
 /reproduction/scripts/probabilistic/final_summary.csv
+/reproduction/scripts/shared_init/results*/
+/reproduction/scripts/shared_init/shared_init_summary.csv

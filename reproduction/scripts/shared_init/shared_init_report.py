@@ -14,7 +14,7 @@ RMSE is lower-is-better (Syn, WEAVE-UK, Electricity), accuracy higher-is-better.
 
     python3.12 shared_init_report.py
 """
-import glob
+from zipfile import ZipFile
 from pathlib import Path
 
 import numpy as np
@@ -26,8 +26,15 @@ HI = {"FMNIST", "CIFAR", "CelebA"}
 
 
 def load():
-    files = [f for d in ("results", "results_ext", "results_eps") for f in glob.glob(str(HERE / d / "*.csv"))]
-    df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    folders = ("results", "results_ext", "results_eps")
+    files = sorted(f for d in folders for f in (HERE / d).glob("*.csv"))
+    if files:
+        frames = [pd.read_csv(f) for f in files]
+    else:
+        archive = HERE.parents[1] / "results" / "baselines" / "shared_init.zip"
+        with ZipFile(archive) as z:
+            frames = [pd.read_csv(z.open(name)) for name in sorted(z.namelist())]
+    df = pd.concat(frames, ignore_index=True)
     complete = df[df.split == "eval"].groupby(["dataset", "model"]).seed.nunique()
     keep = complete[complete == 20].index
     return df[df.set_index(["dataset", "model"]).index.isin(keep)]
