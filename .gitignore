@@ -15,3 +15,10 @@ venv/
 # loaders from the built wheel.
 /results/
 /data/
+
+# Local training runs and generated table fragments
+/reproduction/scripts/probabilistic/results/
+/reproduction/scripts/probabilistic/data/
+/reproduction/scripts/probabilistic/logs/
+/reproduction/scripts/probabilistic/*.log
+/reproduction/scripts/probabilistic/final_summary.csv

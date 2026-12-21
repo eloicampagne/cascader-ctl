@@ -1,0 +1,145 @@
+"""Ladder table: each column adds one ingredient to the one on its left.
+
+Individual -> Star -> Chain -> Chain-2opt -> + backward smoothing (C) -> + shrinkage (lambda),
+then Reptile. Every knob is chosen on the five tuning seeds (final_report.pick); means and
+standard errors are over the 20 evaluation seeds of results/final.
+
+A superscript + (resp. -) marks a column significantly better (resp. worse) than the column
+on its left: one-sided paired Wilcoxon test at the 1% level on the evaluation seeds. The
+Reptile column uses the same post-processing,
+with C and lambda selected on the tuning seeds, as every other method. The last rows count
+the steps that improve or degrade, and the verdicts of the full ladder against Reptile.
+
+Writes a LaTeX fragment with one table per model class.
+"""
+import argparse
+from pathlib import Path
+
+import numpy as np
+
+import final_report as fr
+
+HERE = Path(__file__).resolve().parent
+ORDER = [("Syn", "Synth", 2), ("WEAVE-UK", "WEAVE-UK", 1), ("Electricity", "Electricity", 1),
+         ("Solar-AL", "Solar-AL", 2), ("FMNIST", "FMNIST", 1), ("CIFAR", "CIFAR", 1),
+         ("CelebA", "CelebA", 1)]
+SECTION = {"Syn": "Synthetic regression (RMSE)", "WEAVE-UK": "WEAVE-UK electricity forecasting (RMSE, Wh)",
+           "Electricity": "Electricity and Solar-AL forecasting (RMSE)",
+           "Solar-AL": "Electricity and Solar-AL forecasting (RMSE)",
+           "FMNIST": "Image classification (accuracy, \\%)", "CIFAR": "Image classification (accuracy, \\%)",
+           "CelebA": "Image classification (accuracy, \\%)"}
+SHADE = {1: ("rankA", "\\mathbf"), 2: ("rankB", "\\underline"), 3: ("rankC", "")}
+CLASSIF = {"FMNIST", "CIFAR", "CelebA"}
+STEPS = ["Individual", "Star", "Chain", "Chain-2opt", "Chain-2opt+smooth", "Chain-2opt+full"]
+HEAD = ["Indiv", "Star", "Chain", "Chain-2opt", "+ smoothing", "+ shrinkage", "Reptile"]
+MODELS = {"linear": "Linear local model", "mlp": "MLP local model ($32$ hidden units)"}
+
+
+def stats(e, classif):
+    v = e.dropna().values
+    if classif:
+        v = 100 * (1 - v)
+    return v.mean(), v.std(ddof=1) / np.sqrt(len(v))
+
+
+def num(k):
+    """Counts below ten in words, as in the paper."""
+    return ("none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")[k] if k < 10 else f"${k}$"
+
+
+def fmt(m, d):
+    return f"{m:.{d}f}"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(HERE / "results" / "tables" / "ladder_table.tex"))
+    a = ap.parse_args()
+    df = fr.load()
+    blocks = []
+    for model, mlabel in MODELS.items():
+        lines, up, down, vs_rep = [], [0] * len(STEPS), [0] * len(STEPS), {"win": 0, "tie": 0, "loss": 0}
+        section, semax = None, {}
+        for key, name, d in ORDER:
+            classif = key in CLASSIF
+            sec = SECTION[key]
+            if sec != section:
+                lines.append("\\midrule")
+                lines.append(f"\\multicolumn{{9}}{{c}}{{\\textbf{{{sec}}}}} \\\\")
+                lines.append("\\midrule")
+                section = sec
+            for b in (1, 2, 4):
+                g = df[(df.dataset == key) & (df.model == model) & (df.b == b)]
+                out, _ = fr.cell(g)
+                rep = out["Reptile+post"]   # rate, eps, C and lambda selected on tune
+                ev = [out[s][1] for s in STEPS] + [rep[1]]
+                st = [stats(e, classif) for e in ev]
+                semax[name] = max(semax.get(name, 0.0), max(se for _, se in st))
+                # Rank on the printed values, so equal entries share the same shading.
+                shown = np.array([round(m, d) for m, _ in st])
+                levels = sorted(set(shown), reverse=classif)
+                cells = []
+                for j, (m, se) in enumerate(st):
+                    mark = ""
+                    if 0 < j < len(STEPS):
+                        v = fr.verdict(ev[j], ev[j - 1])
+                        if v == "win":
+                            mark, up[j] = "^{+}", up[j] + 1
+                        elif v == "loss":
+                            mark, down[j] = "^{-}", down[j] + 1
+                    s = fmt(m, d) + mark
+                    lv = levels.index(shown[j]) + 1
+                    if lv in SHADE:
+                        col, cmd = SHADE[lv]
+                        s = f"{cmd}{{{s}}}" if cmd else s
+                        cells.append(f"\\cellcolor{{{col}}}${s}$")
+                    else:
+                        cells.append(f"${s}$")
+                vs_rep[fr.verdict(ev[len(STEPS) - 1], rep[1])] += 1
+                lines.append(f"{name} & ${b}$ & " + " & ".join(cells) + " \\\\")
+        lines.append("\\midrule")
+        lines.append("\\multicolumn{2}{c|}{better\\,/\\,worse} & & "
+                     + " & ".join(f"${up[j]}\\,/\\,{down[j]}$" for j in range(1, len(STEPS))) + " & \\\\")
+        blocks.append((model, mlabel, lines, semax, vs_rep))
+
+    tex = ["% Generated by cascader/reproduction/scripts/probabilistic/ladder_table.py from results/final.",
+           "% Draft, not in tmlr.tex."]
+    for model, mlabel, lines, semax, vs_rep in blocks:
+        img = max(semax["FMNIST"], semax["CIFAR"], semax["CelebA"])
+        se_txt = (f"${semax['Synth']:.2f}$ on Synth, ${semax['WEAVE-UK']:.1f}$ on WEAVE-UK, "
+                  f"${semax['Electricity']:.1f}$ on Electricity, ${semax['Solar-AL']:.2f}$ on Solar-AL and "
+                  f"${img:.1f}$ points on the image datasets")
+        tex += [
+            "\\begin{table}[t]",
+            "\\centering",
+            (f"\\caption{{Ladder of ingredients, linear local model, protocol of Table~\\ref{{tab:simplified-opt}} "
+             "($20$ evaluation seeds, every hyperparameter selected on the tuning seeds). Each column from Star to "
+             "+ shrinkage adds one ingredient to the column on its left: transfer from a common source (Star), the "
+             "cascade (Chain), the 2-opt reordering (Chain-2opt), the smoothing of the backward pass ($C$ selected, "
+             "$\\nu=0$) and its shrinkage ($C$ and $\\nu$ selected). Reptile applies the same backward pass along the "
+             "Chain-2opt tree, with its own $C$ and $\\nu$. $^{+}$ and $^{-}$ mark an entry significantly better or "
+             "worse than the entry on its left (one-sided paired Wilcoxon test, $p<0.01$), and the last row counts "
+             "them. Shading, bold and underline mark the three best entries of each row, as in "
+             "Table~\\ref{tab:simplified-opt}. Standard errors are at most "
+             f"{se_txt}.}}" if model == "linear" else
+             f"\\caption{{Ladder of ingredients, MLP local model ($32$ hidden units), with the conventions of "
+             f"Table~\\ref{{tab:ladder-linear}}. Standard errors are at most {se_txt}.}}"),
+            f"\\label{{tab:ladder-{model}}}",
+            "\\small",
+            "\\begin{tabular}{lc|cccc|cc|c}",
+            "\\toprule",
+            "& & \\multicolumn{4}{c|}{\\textbf{Forward pass}} & \\multicolumn{2}{c|}{\\textbf{Backward pass}} & \\\\",
+            "Dataset & $b$ & " + " & ".join(HEAD) + " \\\\",
+            *lines,
+            "\\bottomrule",
+            "\\end{tabular}",
+            "\\end{table}",
+            "",
+        ]
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out).write_text("\n".join(tex))
+    print("written:", a.out)
+
+
+if __name__ == "__main__":
+    main()
