@@ -35,6 +35,7 @@ __version__ = "0.1.0"
 
 from . import data, distances, rooting, trees
 from .allocation import (individual_alloc, sle_alloc, sle_weights, uniform_alloc)
+from .backward import backward_pass
 from .cascade import cascade_train, eval_all, eval_task, independent_train, train_steps
 from .config import CONFIGS, DatasetConfig, get_config
 from .distances import distance_matrix
@@ -50,7 +51,7 @@ __all__ = [
     "TaskCollection", "RootedTree", "root_tree",
     "distance_matrix", "select_root",
     "sle_alloc", "sle_weights", "uniform_alloc", "individual_alloc",
-    "cascade_train", "independent_train", "train_steps", "eval_task", "eval_all",
+    "backward_pass", "cascade_train", "independent_train", "train_steps", "eval_task", "eval_all",
     "METHODS", "run_method", "build_structure", "allocate",
     "make_model", "model_factory",
     "DatasetConfig", "CONFIGS", "get_config",
