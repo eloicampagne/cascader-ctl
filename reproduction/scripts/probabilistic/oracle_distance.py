@@ -119,9 +119,16 @@ def report():
             eta, x = sel[d]
             se = x.std(ddof=1) / np.sqrt(len(x))
             gap = 100 * (x.mean() / gr.mean() - 1)
-            p = wilcoxon(x, gr).pvalue if d != "Gradient" else np.nan
+            if not x.index.equals(gr.index) or len(x) != 20:
+                raise ValueError(f"Unpaired evaluation seeds for {d} at b={b}")
+            if d == "Gradient":
+                test = "reference"
+            elif np.array_equal(x, gr):
+                test = "all pairs tied"
+            else:
+                test = f"p={wilcoxon(x, gr).pvalue:.3g}"
             print(f"  {d:<14} {x.mean():8.3f} +- {se:.3f}  (eta {eta})  gap {gap:+.2f}%  "
-                  f"better than Gradient on {(x < gr).sum()}/{len(x)}  p={p:.3g}")
+                  f"better than Gradient on {(x < gr).sum()}/{len(x)}  {test}")
 
 
 if __name__ == "__main__":
