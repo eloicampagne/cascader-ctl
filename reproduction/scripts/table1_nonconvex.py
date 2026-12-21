@@ -51,7 +51,10 @@ warnings.filterwarnings("ignore")
 
 HERE = Path(__file__).parent.resolve()
 CTL_DIR = HERE.parent.parent.parent / "CTL"
-sys.path.insert(0, str(CTL_DIR))
+sys.path.insert(0, str(HERE.parents[1] / "src"))
+sys.path.insert(0, str(HERE / "compat"))
+if (CTL_DIR / "graph.py").exists():
+    sys.path.insert(0, str(CTL_DIR))
 
 import torch
 import torch.nn as nn

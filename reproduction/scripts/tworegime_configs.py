@@ -70,7 +70,7 @@ def tasks(scatter, rep):
     if os.environ.get("CTL_SYN") == "subspace":
         # generateur de Syn, memes graines que syn_suite.part_tworegime (table 4) :
         # tau_within = 3, tau_between = 3 * scatter, D = 40, sigma = 5
-        sys.path.insert(0, str(HERE.parents[2] / "cascader" / "src"))
+        sys.path.insert(0, str(HERE.parents[1] / "src"))
         from cascader.data.synthetic import generate_subspace_tasks
         _, _, (Xt, yt), (Xe, ye), _ = generate_subspace_tasks(
             T=T, D=40, r=3, n_train=64, n_test=128, n_clusters=K, tau_within=3.0,
