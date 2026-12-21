@@ -69,9 +69,15 @@ every allocator, regime and budget.
 | `Star` | depth-1 hub | uniform |
 | `RandTree` | random recursive tree | uniform |
 | `Chain` | greedy nearest-neighbour path | SLE |
-| `CTL-kNN` | BFS tree over the k-NN graph | SLE |
+| `Chain-2opt` | the Chain shortened by 2-opt segment reversals, root kept first | SLE |
 | `CTL-MST` | minimum spanning tree | SLE |
-| `CTL-MSTc` | budget-aware greedy tree | SLE |
+| `CTL-Forest` | MST cut at edges longer than mean + `z` std; a greedy chain within each group, the cut edges between groups | SLE |
+
+These are the seven methods of the paper's main tables (`cascader.methods.METHODS`).
+`build_structure` also accepts two ablations: `kNN-BFS` (formerly `CTL-kNN`), a
+breadth-first tree over the k-NN graph, and `CTL-MSTc`, a budget-aware greedy
+tree from earlier versions of the paper. `backward_pass(models, tree, C, nu)`
+applies the backward pass of the paper to the models of any of them.
 
 SLE weights task `v` by `|s_v| log(1 + d(pa(v), v))`: subtree size times log edge
 length, so budget goes where many tasks inherit and where the parent is far.
@@ -174,11 +180,11 @@ pytest
 Beyond the usual unit tests, two suites are worth knowing about.
 
 `tests/test_paper_conformance.py` turns the paper's claims into assertions: the
-SLE formula, `phi_tau` as softplus centered at the median pairwise distance, the
-MSTc score `-psi(u) phi_tau(d(u,v)) + lambda G(v)` with `psi` the subtree size,
-root invariance of the MST edge set, chain length at least the MST's, the
-published hyperparameters, and the budget accounting. A default that drifts from
-the paper fails here.
+seven methods of the tables, the SLE formula, root invariance of the MST edge set,
+chain length at least the MST's, the published hyperparameters, and the budget
+accounting. It also pins the `CTL-MSTc` ablation: `phi_tau` as softplus centered
+at the median pairwise distance and the score `-psi(u) phi_tau(d(u,v)) + lambda G(v)`
+with `psi` the subtree size. A default that drifts from the paper fails here.
 
 `tests/test_reference_equivalence.py` pins the assembled pipeline against scores
 produced by the scripts that generated the reported tables, to floating-point
